@@ -103,9 +103,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 4. Dynamic Moving Sale Bundle Summary
+  // 4. Inline Dependent Package Calculator (Auto-updates Price & Description)
+  const modeRadios = document.querySelectorAll('input[name="listing_mode"]');
+  const packageBox = document.getElementById('package-builder-box');
   const bundleItems = [];
   const addItemBtn = document.getElementById('add-to-bundle-btn');
+
+  function updatePackageVisibility() {
+    const selected = document.querySelector('input[name="listing_mode"]:checked');
+    if (packageBox && selected) {
+      packageBox.style.display = (selected.value === 'package') ? 'block' : 'none';
+    }
+  }
+
+  modeRadios.forEach(radio => {
+    radio.addEventListener('change', updatePackageVisibility);
+  });
+  updatePackageVisibility(); // Sync immediately if browser remembered radio state
 
   if (addItemBtn) {
     addItemBtn.addEventListener('click', () => {
@@ -121,15 +135,16 @@ document.addEventListener('DOMContentLoaded', () => {
         bundleItems.push({ title: itemTitle, price: itemPrice, category: itemCategory });
         nameInput.value = '';
         bPriceInput.value = '';
-        updateBundleSummary();
+        syncPackageToForm();
       }
     });
   }
 
-  function updateBundleSummary() {
+  function syncPackageToForm() {
     const itemCountEl = document.getElementById('summary-count');
     const totalValueEl = document.getElementById('summary-total');
     const listEl = document.getElementById('bundle-items-list');
+    const descInput = document.getElementById('description');
 
     const totalCount = bundleItems.length;
     const totalValue = bundleItems.reduce((sum, item) => sum + item.price, 0);
@@ -138,34 +153,31 @@ document.addEventListener('DOMContentLoaded', () => {
     if (totalValueEl) totalValueEl.textContent = `KSh ${totalValue.toLocaleString()}`;
 
     if (listEl) {
-      listEl.innerHTML = bundleItems.map(item => `
-        <li style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom:1px solid #E5E5E0;">
-          <span>${item.title} (${item.category})</span>
-          <strong>KSh ${item.price.toLocaleString()}</strong>
+      listEl.innerHTML = bundleItems.map((item, idx) => `
+        <li style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:4px 0; border-bottom:1px solid #E5E5E0;">
+          <span>${item.title} (${item.category}) — <strong>KSh ${item.price.toLocaleString()}</strong></span>
+          <button type="button" onclick="removeBundleItem(${idx})" style="background:none; border:none; color:var(--color-terracotta); cursor:pointer; font-weight:bold;">✕</button>
         </li>
       `).join('');
     }
+
+    if (priceInput) {
+      priceInput.value = totalValue > 0 ? totalValue : '';
+      priceInput.dispatchEvent(new Event('input'));
+    }
+
+    if (descInput) {
+      if (totalCount > 0) {
+        const lines = bundleItems.map(i => `• ${i.title} [${i.category}] — KSh ${i.price.toLocaleString()}`).join('\n');
+        descInput.value = `Moving Package Breakdown (${totalCount} items):\n${lines}\n\nTotal Bundle Value: KSh ${totalValue.toLocaleString()}`;
+      } else {
+        descInput.value = '';
+      }
+    }
   }
 
-  const applyBundleBtn = document.getElementById('apply-bundle-btn');
-  if (applyBundleBtn) {
-    applyBundleBtn.addEventListener('click', () => {
-      if (bundleItems.length === 0) return;
-      const totalValue = bundleItems.reduce((sum, item) => sum + item.price, 0);
-      const summaryLines = bundleItems.map(i => `- ${i.title} (KSh ${i.price.toLocaleString()})`).join('\n');
-
-      if (titleInput) {
-        titleInput.value = `Moving Clearance Bundle (${bundleItems.length} Items)`;
-        titleInput.dispatchEvent(new Event('input'));
-      }
-      if (priceInput) {
-        priceInput.value = totalValue;
-        priceInput.dispatchEvent(new Event('input'));
-      }
-      const descInput = document.getElementById('description');
-      if (descInput) {
-        descInput.value = `Complete moving bundle includes:\n${summaryLines}`;
-      }
-    });
-  }
+  window.removeBundleItem = function(index) {
+    bundleItems.splice(index, 1);
+    syncPackageToForm();
+  };
 });

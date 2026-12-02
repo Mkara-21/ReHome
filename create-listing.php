@@ -7,13 +7,11 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-// Block admins from using buyer/seller pages
 if (($_SESSION['role'] ?? '') === 'admin') {
     header('Location: admin/dashboard.php');
     exit;
 }
 
-// Fetch categories directly from MySQL so IDs match the foreign key
 $categories = $pdo->query("SELECT * FROM categories ORDER BY name ASC")->fetchAll();
 ?>
 <!DOCTYPE html>
@@ -22,7 +20,7 @@ $categories = $pdo->query("SELECT * FROM categories ORDER BY name ASC")->fetchAl
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Listing - ReHome</title>
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=2">
 </head>
 <body>
 
@@ -36,10 +34,67 @@ $categories = $pdo->query("SELECT * FROM categories ORDER BY name ASC")->fetchAl
             
             <!-- Left Side: Semantic Form -->
             <section class="card" style="flex: 1; min-width: 300px;">
-               <form id="listingForm" action="process-listing.php" method="POST" enctype="multipart/form-data">
+                <form id="listingForm" action="process-listing.php" method="POST" enctype="multipart/form-data">
                     
+                    <!-- 1. Listing Type Selector -->
+                    <div style="margin-bottom: 16px; background: var(--color-beige); padding: 12px; border-radius: 6px; border: 1px solid #DDD;">
+                        <label style="font-weight: 600; display: block; margin-bottom: 6px;">What are you listing? *</label>
+                        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                            <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                                <input type="radio" name="listing_mode" value="single" checked> Single Item
+                            </label>
+                            <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                                <input type="radio" name="listing_mode" value="package"> Moving / Room Package (Multiple Items)
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 2. Inline Moving Clearance Calculator (Hidden until 'Package' is picked) -->
+                    <div id="package-builder-box" style="display: none; margin-bottom: 20px; background: #FAF9F6; padding: 16px; border-radius: 8px; border: 1px solid #DDD;">
+                        <span class="badge-sage">Moving / Clearance Bundle Calculation Tool</span>
+                        <h4 style="margin-top: 8px;">Plan a Multi-Item Moving Sale Collection</h4>
+                        <p style="color: #555; font-size: 13px; margin-top: 4px; margin-bottom: 14px;">
+                            Add each item below—the total price and itemized list automatically update your Price and Description fields.
+                        </p>
+
+                        <div style="margin-bottom: 10px;">
+                            <label for="bundle-item-name">Item Name</label>
+                            <input type="text" id="bundle-item-name" placeholder="e.g. Microwave, Coffee Table" style="width: 100%; padding: 8px; margin-top: 4px;">
+                        </div>
+
+                        <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex: 1;">
+                                <label for="bundle-item-price">Price (KSh)</label>
+                                <input type="number" id="bundle-item-price" placeholder="4500" style="width: 100%; padding: 8px; margin-top: 4px;">
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="bundle-item-category">Sub-Category</label>
+                                <select id="bundle-item-category" style="width: 100%; padding: 8px; margin-top: 4px;">
+                                    <option value="Furniture">Furniture</option>
+                                    <option value="Electronics">Electronics</option>
+                                    <option value="Kitchenware">Kitchenware</option>
+                                    <option value="Appliances">Appliances</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="button" id="add-to-bundle-btn" class="btn-primary" style="background: var(--color-charcoal); padding: 8px 16px;">
+                            + Add to Moving Collection
+                        </button>
+
+                        <!-- Inline Collection Summary -->
+                        <div style="background: var(--color-beige); padding: 14px; border-radius: 6px; border: 1px solid #DDD; margin-top: 14px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <strong>Collection Summary (<span id="summary-count">0 items</span>)</strong>
+                                <strong style="color: var(--color-terracotta); font-size: 16px;">Total: <span id="summary-total">KSh 0</span></strong>
+                            </div>
+                            <ul id="bundle-items-list" style="list-style: none; padding: 0; margin-top: 8px;"></ul>
+                        </div>
+                    </div>
+
+                    <!-- 3. Standard Listing Fields -->
                     <div style="margin-bottom: 16px;">
-                        <label for="title">Item Title *</label>
+                        <label for="title">Item / Package Title *</label>
                         <input type="text" id="title" name="title" placeholder="e.g. Wooden Study Desk" style="width:100%; padding: 8px; margin-top: 4px;">
                         <span id="title-error" class="error-text"></span>
                     </div>
@@ -88,7 +143,7 @@ $categories = $pdo->query("SELECT * FROM categories ORDER BY name ASC")->fetchAl
 
                     <div style="margin-bottom: 16px;">
                         <label for="description">Description *</label>
-                        <textarea id="description" name="description" rows="4" placeholder="Describe dimensions, age, condition details..." style="width:100%; padding: 8px; margin-top: 4px;"></textarea>
+                        <textarea id="description" name="description" rows="5" placeholder="Describe dimensions, age, condition details..." style="width:100%; padding: 8px; margin-top: 4px;"></textarea>
                         <span id="description-error" class="error-text"></span>
                     </div>
 
@@ -133,52 +188,6 @@ $categories = $pdo->query("SELECT * FROM categories ORDER BY name ASC")->fetchAl
             </aside>
 
         </div>
-
-        <!-- Meaningful Interaction #2: Dynamic Moving Sale Collection Calculator -->
-        <section class="card" style="margin-top: 40px;">
-            <span class="badge-sage">Moving / Clearance Bundle CalculationTool</span>
-            <h3 style="margin-top: 8px;">Plan a Multi-Item Moving Sale Collection</h3>
-            <p style="color: #555; font-size: 14px; margin-top: 4px;">Add multiple items you want to clear out as the system automatically calculates for you the total cost of the bundle.</p>
-
-            <div style="display: flex; flex-wrap: wrap; gap: 32px; margin-top: 20px; align-items: start;">
-                <!-- Bundle Item Inputs -->
-                <div style="flex: 1; min-width: 280px;">
-                    <div style="margin-bottom: 12px;">
-                        <label for="bundle-item-name">Item Name</label>
-                        <input type="text" id="bundle-item-name" placeholder="e.g. Microwave, Coffee Table" style="width: 100%; padding: 8px; margin-top: 4px;">
-                    </div>
-                    <div style="display: flex; gap: 12px; margin-bottom: 16px;">
-                        <div style="flex: 1;">
-                            <label for="bundle-item-price">Price (KSh)</label>
-                            <input type="number" id="bundle-item-price" placeholder="4500" style="width: 100%; padding: 8px; margin-top: 4px;">
-                        </div>
-                        <div style="flex: 1;">
-                            <label for="bundle-item-category">Category</label>
-                            <select id="bundle-item-category" style="width: 100%; padding: 8px; margin-top: 4px;">
-                                <option value="Furniture">Furniture</option>
-                                <option value="Electronics">Electronics</option>
-                                <option value="Kitchenware">Kitchenware</option>
-                                <option value="Appliances">Appliances</option>
-                            </select>
-                        </div>
-                    </div>
-                    <button type="button" id="add-to-bundle-btn" class="btn-primary" style="background: var(--color-charcoal);">+ Add to Moving Collection</button>
-                </div>
-
-                <!-- Dynamic Live Summary Output -->
-                <div style="width: 300px; background: var(--color-beige); padding: 20px; border-radius: 8px; border: 1px solid #DDD;">
-                    <h4>Your Collection Summary</h4>
-                    <p style="font-size: 18px; margin-top: 12px;"><strong id="summary-count">0 items</strong></p>
-                    <p style="font-size: 20px; font-weight: bold; color: var(--color-terracotta); margin-top: 4px;">
-                        Total Value: <span id="summary-total">KSh 0</span>
-                    </p>
-                    <ul id="bundle-items-list" style="list-style:none; padding:0; margin-top:12px;"></ul>
-                    <button type="button" id="apply-bundle-btn" class="btn-primary" style="margin-top:12px; width:100%; font-size:13px;">
-                        Use Bundle in Listing Above ↑
-                    </button>
-                </div>
-            </div>
-        </section>
     </main>
 
     <?php require_once 'includes/footer.php'; ?>

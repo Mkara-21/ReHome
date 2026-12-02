@@ -35,6 +35,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_item'])) {
     $buyer_id  = $_SESSION['user_id'];
     $seller_id = $item['user_id'];
 
+if (($_SESSION['role'] ?? '') === 'admin') {
+        header('Location: admin/dashboard.php');
+        exit;
+    }
+
     if ($buyer_id == $seller_id) {
         $error = "You cannot submit a purchase request for your own listing.";
     } elseif ($item['status'] !== 'approved') {
@@ -115,6 +120,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_item'])) {
                         <button disabled class="btn-primary" style="width: 100%; background: #999; cursor: not-allowed;">Item Sold</button>
                     <?php elseif (!isset($_SESSION['user_id'])): ?>
                         <a href="login.php" class="btn-primary" style="display: block; text-align: center; text-decoration: none;">Log In to Request Item</a>
+                    <?php elseif (($_SESSION['role'] ?? '') === 'admin'): ?>
+                        <p style="background: var(--color-beige); padding: 12px; border-radius: 6px; font-size: 14px; color: #555;">
+                            🛡️ <strong>Admin View:</strong> Purchasing is disabled for administrator accounts.
+                        </p>
                     <?php elseif ($_SESSION['user_id'] == $item['user_id']): ?>
                         <p style="color: #555; font-style: italic;">This is your own listing. Manage it from your <a href="dashboard.php">Dashboard</a>.</p>
                     <?php else: ?>
