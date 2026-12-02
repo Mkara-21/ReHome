@@ -1,80 +1,67 @@
 document.addEventListener('DOMContentLoaded', () => {
 
-  // ========================================================
-  // 1. Show / Hide Password Toggle (login.php & register.php)
-  // ========================================================
-  const toggleButtons = document.querySelectorAll('.toggle-password');
-
-  toggleButtons.forEach(button => {
+  // 1. Show / Hide Password Toggle
+  document.querySelectorAll('.toggle-password').forEach(button => {
     button.addEventListener('click', () => {
-      const targetId = button.getAttribute('data-target');
-      const passwordInput = document.getElementById(targetId);
-
+      const passwordInput = document.getElementById(button.getAttribute('data-target'));
       if (passwordInput) {
-        if (passwordInput.type === 'password') {
-          passwordInput.type = 'text';
-          button.textContent = 'Hide';
-        } else {
-          passwordInput.type = 'password';
-          button.textContent = 'Show';
-        }
+        const isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        button.textContent = isHidden ? 'Hide' : 'Show';
       }
     });
   });
 
-  // ========================================================
-  // 2. Client-Side Form Validation (create-listing.php)
-  // ========================================================
+  // 2. Client-Side Form Validation
   const listingForm = document.getElementById('listingForm');
-
   if (listingForm) {
     listingForm.addEventListener('submit', (e) => {
       let isValid = true;
+      document.querySelectorAll('.error-text').forEach(el => el.textContent = '');
 
       const title = document.getElementById('title');
       const price = document.getElementById('price');
       const category = document.getElementById('category');
+      const description = document.getElementById('description');
 
-      document.querySelectorAll('.error-text').forEach(el => el.textContent = '');
-
-      if (!title.value.trim()) {
+      if (title && !title.value.trim()) {
         showError(title, 'Please enter an item title.');
         isValid = false;
       }
-
-      if (!price.value || parseFloat(price.value) <= 0) {
+      if (price && (!price.value || parseFloat(price.value) <= 0)) {
         showError(price, 'Please enter a valid price in KSh.');
         isValid = false;
       }
-
-      if (!category.value) {
+      if (category && !category.value) {
         showError(category, 'Please select a category.');
         isValid = false;
       }
-
-      if (!isValid) {
-        e.preventDefault();
+      if (description && !description.value.trim()) {
+        showError(description, 'Please enter a short description.');
+        isValid = false;
       }
+
+      if (!isValid) e.preventDefault();
     });
   }
 
   function showError(inputElement, message) {
     const errorSpan = document.getElementById(`${inputElement.id}-error`);
-    if (errorSpan) {
-      errorSpan.textContent = message;
-    }
+    if (errorSpan) errorSpan.textContent = message;
   }
 
-  // ========================================================
-  // 3. Meaningful Interaction #1: Live Listing Preview
-  // ========================================================
+  // 3. Live Listing Preview
   const titleInput = document.getElementById('title');
   const priceInput = document.getElementById('price');
   const conditionInput = document.getElementById('condition');
+  const transitionInput = document.getElementById('transition_type');
+  const imageInput = document.getElementById('image');
 
   const previewTitle = document.getElementById('preview-title');
   const previewPrice = document.getElementById('preview-price');
   const previewCondition = document.getElementById('preview-condition');
+  const previewTransition = document.getElementById('preview-transition');
+  const previewImageBox = document.getElementById('preview-image-box');
 
   if (titleInput && previewTitle) {
     titleInput.addEventListener('input', (e) => {
@@ -91,24 +78,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (conditionInput && previewCondition) {
     conditionInput.addEventListener('change', (e) => {
-      previewCondition.textContent = e.target.value || 'Select Condition';
+      previewCondition.textContent = e.target.value || 'Good';
     });
   }
 
-  // ========================================================
-  // 4. Meaningful Interaction #2: Dynamic Moving Sale Summary
-  // ========================================================
+  if (transitionInput && previewTransition) {
+    transitionInput.addEventListener('change', (e) => {
+      previewTransition.textContent = e.target.value;
+    });
+  }
+
+  if (imageInput && previewImageBox) {
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          previewImageBox.innerHTML = `<img src="${event.target.result}" alt="Preview" style="width:100%; height:100%; object-fit:cover;">`;
+        };
+        reader.readAsDataURL(file);
+      } else {
+        previewImageBox.textContent = 'Photo Preview';
+      }
+    });
+  }
+
+  // 4. Dynamic Moving Sale Bundle Summary
   const bundleItems = [];
   const addItemBtn = document.getElementById('add-to-bundle-btn');
 
   if (addItemBtn) {
     addItemBtn.addEventListener('click', () => {
-      const itemTitle = document.getElementById('bundle-item-name').value;
-      const itemPrice = parseFloat(document.getElementById('bundle-item-price').value);
-      const itemCategory = document.getElementById('bundle-item-category').value;
+      const nameInput = document.getElementById('bundle-item-name');
+      const bPriceInput = document.getElementById('bundle-item-price');
+      const catInput = document.getElementById('bundle-item-category');
 
-      if (itemTitle && !isNaN(itemPrice) && itemCategory) {
+      const itemTitle = nameInput ? nameInput.value.trim() : '';
+      const itemPrice = bPriceInput ? parseFloat(bPriceInput.value) : NaN;
+      const itemCategory = catInput ? catInput.value : '';
+
+      if (itemTitle && !isNaN(itemPrice) && itemPrice > 0) {
         bundleItems.push({ title: itemTitle, price: itemPrice, category: itemCategory });
+        nameInput.value = '';
+        bPriceInput.value = '';
         updateBundleSummary();
       }
     });
@@ -117,11 +129,43 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateBundleSummary() {
     const itemCountEl = document.getElementById('summary-count');
     const totalValueEl = document.getElementById('summary-total');
+    const listEl = document.getElementById('bundle-items-list');
 
     const totalCount = bundleItems.length;
     const totalValue = bundleItems.reduce((sum, item) => sum + item.price, 0);
 
-    if (itemCountEl) itemCountEl.textContent = `${totalCount} items`;
+    if (itemCountEl) itemCountEl.textContent = `${totalCount} item${totalCount === 1 ? '' : 's'}`;
     if (totalValueEl) totalValueEl.textContent = `KSh ${totalValue.toLocaleString()}`;
+
+    if (listEl) {
+      listEl.innerHTML = bundleItems.map(item => `
+        <li style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom:1px solid #E5E5E0;">
+          <span>${item.title} (${item.category})</span>
+          <strong>KSh ${item.price.toLocaleString()}</strong>
+        </li>
+      `).join('');
+    }
+  }
+
+  const applyBundleBtn = document.getElementById('apply-bundle-btn');
+  if (applyBundleBtn) {
+    applyBundleBtn.addEventListener('click', () => {
+      if (bundleItems.length === 0) return;
+      const totalValue = bundleItems.reduce((sum, item) => sum + item.price, 0);
+      const summaryLines = bundleItems.map(i => `- ${i.title} (KSh ${i.price.toLocaleString()})`).join('\n');
+
+      if (titleInput) {
+        titleInput.value = `Moving Clearance Bundle (${bundleItems.length} Items)`;
+        titleInput.dispatchEvent(new Event('input'));
+      }
+      if (priceInput) {
+        priceInput.value = totalValue;
+        priceInput.dispatchEvent(new Event('input'));
+      }
+      const descInput = document.getElementById('description');
+      if (descInput) {
+        descInput.value = `Complete moving bundle includes:\n${summaryLines}`;
+      }
+    });
   }
 });

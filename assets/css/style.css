@@ -21,6 +21,9 @@ body {
   background-color: var(--color-beige);
   color: var(--color-charcoal);
   line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Layout Elements */
@@ -37,12 +40,6 @@ nav ul {
   display: flex;
   gap: 24px;
   list-style: none;
-}
-
-nav a {
-  text-decoration: none;
-  color: var(--color-charcoal);
-  font-weight: 500;
 }
 
 nav a {
@@ -66,6 +63,8 @@ nav a.active-nav {
 }
 
 main {
+  flex: 1;
+  width: 100%;
   max-width: 1200px;
   margin: 32px auto;
   padding: 0 16px;
@@ -76,7 +75,8 @@ footer {
   color: var(--color-cream);
   text-align: center;
   padding: 24px;
-  margin-top: 64px;
+  margin-top: auto;
+  width: 100%;
 }
 
 /* Components */

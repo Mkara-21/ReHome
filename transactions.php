@@ -7,6 +7,12 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+// Block admins from using buyer/seller pages
+if (($_SESSION['role'] ?? '') === 'admin') {
+    header('Location: admin/dashboard.php');
+    exit;
+}
+
 $user_id = $_SESSION['user_id'];
 
 // Handle Transaction Status Updates (FR6 & Cancel Requests)

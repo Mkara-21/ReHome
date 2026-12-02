@@ -1,6 +1,7 @@
 <?php
-// Detect the current file name (e.g., 'index.php', 'browse.php')
 $current_page = basename($_SERVER['PHP_SELF']);
+$is_logged_in = isset($_SESSION['user_id']);
+$is_admin     = (($_SESSION['role'] ?? '') === 'admin');
 ?>
 <header>
     <div class="logo">
@@ -20,17 +21,18 @@ $current_page = basename($_SERVER['PHP_SELF']);
                     Marketplace
                 </a>
             </li>
-            
-            <?php if (isset($_SESSION['user_id'])): ?>
-                
-                <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
-                    <li>
-                        <a href="admin/dashboard.php" style="border: 1px solid var(--color-terracotta); color: var(--color-terracotta); font-weight: 600;">
-                            🛡️ Admin Panel
-                        </a>
-                    </li>
-                <?php endif; ?>
 
+            <?php if ($is_logged_in && $is_admin): ?>
+                <!-- Admin Only: Governance links (No Buying/Selling links) -->
+                <li>
+                    <a href="admin/dashboard.php" style="border: 1px solid var(--color-terracotta); color: var(--color-terracotta); font-weight: 600;">
+                        🛡️ Admin Panel
+                    </a>
+                </li>
+                <li><a href="logout.php">Logout</a></li>
+
+            <?php elseif ($is_logged_in): ?>
+                <!-- Regular Buyer/Seller User Links -->
                 <li>
                     <a href="dashboard.php" class="<?php echo ($current_page === 'dashboard.php') ? 'active-nav' : ''; ?>">
                         Dashboard
@@ -46,9 +48,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
                         Transactions
                     </a>
                 </li>
-                <li>
-                    <a href="logout.php">Logout</a>
-                </li>
+                <li><a href="logout.php">Logout</a></li>
 
             <?php else: ?>
                 <li>

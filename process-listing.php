@@ -7,6 +7,14 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+// Block admins from using buyer/seller pages
+if (($_SESSION['role'] ?? '') === 'admin') {
+    header('Location: admin/dashboard.php');
+    exit;
+}
+
+$user_id = $_SESSION['user_id'];
+
 $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -16,12 +24,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $item_condition  = $_POST['condition'] ?? 'Good';
     $transition_type = $_POST['transition_type'] ?? 'General';
     $description     = trim($_POST['description'] ?? '');
-    $user_id         = $_SESSION['user_id'];
+    $pickup_location = trim($_POST['pickup_location'] ?? ''); 
+    $seller_contact  = trim($_POST['seller_contact'] ?? '');  
 
     if (empty($title)) $errors[] = "Item title is required.";
     if (!$price || $price <= 0) $errors[] = "Please enter a valid price in KSh.";
     if (!$category_id) $errors[] = "Please select a valid category.";
     if (empty($description)) $errors[] = "Description is required.";
+    if (empty($pickup_location)) $errors[] = "Pickup area/estate is required.";
+    if (empty($seller_contact)) $errors[] = "WhatsApp or phone contact is required.";
 
     $image_filename = 'default-item.jpg';
 
@@ -48,11 +59,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($errors)) {
-        $sql = "INSERT INTO listings (user_id, category_id, title, description, price, item_condition, transition_type, image_url, status) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')";
+        $sql = "INSERT INTO listings (user_id, category_id, title, description, price, item_condition, transition_type, pickup_location, seller_contact, image_url, status) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')";
         $stmt = $pdo->prepare($sql);
         
-        if ($stmt->execute([$user_id, $category_id, $title, $description, $price, $item_condition, $transition_type, $image_filename])) {
+        if ($stmt->execute([$user_id, $category_id, $title, $description, $price, $item_condition, $transition_type, $pickup_location, $seller_contact, $image_filename])) {
             $_SESSION['flash_message'] = "Success! Your listing has been submitted and is pending admin approval.";
             header('Location: dashboard.php');
             exit;
